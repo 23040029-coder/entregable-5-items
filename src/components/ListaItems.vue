@@ -1,8 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { obtenerItems, eliminarItem } from '../services/api.js'
+import { obtenerItems } from '../services/api.js'
 
-const emit = defineEmits(['ver-detalle', 'nuevo', 'editar', 'eliminado'])
+const emit = defineEmits(['ver-detalle'])
 
 const items = ref([])
 const meta = ref(null)
@@ -40,28 +40,11 @@ function irAPagina(numero) {
   cargarItems()
 }
 
-async function borrar(item) {
-  const confirmado = confirm(`¿Eliminar "${item.name}"? Esta acción no se puede deshacer.`)
-  if (!confirmado) return
-
-  try {
-    await eliminarItem(item.id)
-    if (items.value.length === 1 && pagina.value > 1) {
-      pagina.value--
-    }
-    await cargarItems()
-    emit('eliminado')
-  } catch (e) {
-    error.value = e.message
-  }
-}
-
 onMounted(cargarItems)
 </script>
 
 <template>
   <h2>Mis items</h2>
-  <button @click="emit('nuevo')">+ Nuevo item</button>
 
   <form @submit.prevent="buscar">
     <input v-model="busqueda" type="search" placeholder="Buscar por nombre" />
@@ -90,8 +73,6 @@ onMounted(cargarItems)
           <td>{{ item.quantity }}</td>
           <td>
             <button @click="emit('ver-detalle', item.id)">Ver detalle</button>
-            <button @click="emit('editar', item)">Editar</button>
-            <button @click="borrar(item)">Eliminar</button>
           </td>
         </tr>
       </tbody>
@@ -104,4 +85,3 @@ onMounted(cargarItems)
     </p>
   </template>
 </template>
-```[cite: 4, 5, 6, 7, 8, 9]

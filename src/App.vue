@@ -3,12 +3,10 @@ import { ref } from 'vue'
 import LoginForm from './components/LoginForm.vue'
 import PerfilUsuario from './components/PerfilUsuario.vue'
 import ListaItems from './components/ListaItems.vue'
-import FormularioItem from './components/FormularioItem.vue'
+import DetalleItem from './components/DetalleItem.vue'
 
 const token = ref(localStorage.getItem('token'))
-const mostrarFormulario = ref(false)
-const itemEditando = ref(null)
-const recargarPerfil = ref(0)
+const itemSeleccionado = ref(null)
 
 function alIniciarSesion(nuevoToken) {
   token.value = nuevoToken
@@ -17,51 +15,27 @@ function alIniciarSesion(nuevoToken) {
 function alCerrarSesion() {
   localStorage.removeItem('token')
   token.value = null
-  cerrarFormulario()
+  itemSeleccionado.value = null
 }
 
-function nuevoItem() {
-  itemEditando.value = null
-  mostrarFormulario.value = true
+function verDetalle(id) {
+  itemSeleccionado.value = id
 }
 
-function editarItem(item) {
-  itemEditando.value = item
-  mostrarFormulario.value = true
-}
-
-function cerrarFormulario() {
-  mostrarFormulario.value = false
-  itemEditando.value = null
-}
-
-function alGuardar() {
-  cerrarFormulario()
-  recargarPerfil.value++
-}
-
-function alEliminar() {
-  recargarPerfil.value++
+function volverALista() {
+  itemSeleccionado.value = null
 }
 </script>
 
 <template>
   <template v-if="token">
-    <PerfilUsuario :key="recargarPerfil" @sesion-cerrada="alCerrarSesion" />
-
-    <FormularioItem
-      v-if="mostrarFormulario"
-      :item="itemEditando"
-      @guardado="alGuardar"
-      @cancelar="cerrarFormulario"
+    <PerfilUsuario @sesion-cerrada="alCerrarSesion" />
+    <DetalleItem
+      v-if="itemSeleccionado"
+      :id="itemSeleccionado"
+      @volver="volverALista"
     />
-
-    <ListaItems
-      v-else
-      @nuevo="nuevoItem"
-      @editar="editarItem"
-      @eliminado="alEliminar"
-    />
+    <ListaItems v-else @ver-detalle="verDetalle" />
   </template>
   <LoginForm v-else @sesion-iniciada="alIniciarSesion" />
 </template>

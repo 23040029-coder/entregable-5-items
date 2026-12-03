@@ -37,8 +37,7 @@ async function peticionConToken(ruta, opciones = {}) {
     headers: {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      ...opciones.headers
+      'Accept': 'application/json'
     }
   })
 
@@ -54,9 +53,7 @@ async function peticionConToken(ruta, opciones = {}) {
   const datos = await respuesta.json()
 
   if (!respuesta.ok) {
-    const error = new Error(datos.error || datos.message || `Error ${respuesta.status}`)
-    error.detalles = datos.details || {}
-    throw error
+    throw new Error(datos.error || `Error ${respuesta.status}`)
   }
 
   return datos
@@ -67,32 +64,18 @@ export async function obtenerPerfil() {
 }
 
 export async function obtenerItems(busqueda = '', pagina = 1) {
-  const params = new URLSearchParams()
-  if (busqueda) params.append('q', busqueda)
-  params.append('page', pagina)
-  return peticionConToken(`/items?${params.toString()}`)
+  const parametros = new URLSearchParams({
+    page: pagina,
+    per_page: 5
+  })
+
+  if (busqueda) {
+    parametros.append('q', busqueda)
+  }
+
+  return peticionConToken(`/items?${parametros}`)
 }
 
 export async function obtenerItem(id) {
   return peticionConToken(`/items/${id}`)
-}
-
-export async function crearItem(datos) {
-  return peticionConToken('/items', {
-    method: 'POST',
-    body: JSON.stringify(datos)
-  })
-}
-
-export async function actualizarItem(id, datos) {
-  return peticionConToken(`/items/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(datos)
-  })
-}
-
-export async function eliminarItem(id) {
-  return peticionConToken(`/items/${id}`, {
-    method: 'DELETE'
-  })
 }
