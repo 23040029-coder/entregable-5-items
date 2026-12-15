@@ -1,6 +1,8 @@
 <script setup>
 import { ref } from 'vue'
 import { crearItem, actualizarItem } from '../services/api.js'
+import { enLinea } from '../services/conexion.js'
+import { guardarPendiente } from '../services/sincronizacion.js'
 
 const props = defineProps({
   item: { type: Object, default: null }
@@ -20,9 +22,15 @@ const error = ref('')
 const errores = ref({})
 
 async function guardar() {
-  guardando.value = true
   error.value = ''
   errores.value = {}
+
+  if (!nombre.value.trim()) {
+    errores.value = { name: ['El nombre es obligatorio'] }
+    return
+  }
+
+  guardando.value = true
 
   const datos = {
     name: nombre.value,
@@ -32,12 +40,23 @@ async function guardar() {
   }
 
   try {
+    if (!enLinea.value) {
+      await guardarPendiente(
+        editando ? 'editar' : 'crear',
+        editando ? props.item.id : null,
+        datos
+      )
+      emit('guardado', 'Guardado sin conexión. Se enviará cuando vuelva Internet.')
+      return
+    }
+
     if (editando) {
       await actualizarItem(props.item.id, datos)
     } else {
       await crearItem(datos)
     }
-    emit('guardado')
+
+    emit('guardado', editando ? 'Item actualizado.' : 'Item creado.')
   } catch (e) {
     error.value = e.message
     errores.value = e.detalles || {}
@@ -46,30 +65,3 @@ async function guardar() {
   }
 }
 </script>
-
-<template>
-  <h2>{{ editando ? 'Editar item' : 'Nuevo item' }}</h2>
-  <form @submit.prevent="guardar">
-    <label>Nombre</label>
-    <input v-model="nombre" type="text" />
-    <small v-if="errores.name">{{ errores.name.join(', ') }}</small>
-
-    <label>Descripción (opcional)</label>
-    <textarea v-model="descripcion" rows="3"></textarea>
-    <small v-if="errores.description">{{ errores.description.join(', ') }}</small>
-
-    <label>Precio</label>
-    <input v-model.number="precio" type="number" step="0.01" />
-    <small v-if="errores.price">{{ errores.price.join(', ') }}</small>
-
-    <label>Cantidad</label>
-    <input v-model.number="cantidad" type="number" step="1" />
-    <small v-if="errores.quantity">{{ errores.quantity.join(', ') }}</small>
-
-    <button type="submit" :disabled="guardando">
-      {{ guardando ? 'Guardando...' : 'Guardar' }}
-    </button>
-    <button type="button" @click="emit('cancelar')">Cancelar</button>
-  </form>
-  <p v-if="error">Error: {{ error }}</p>
-</template>
