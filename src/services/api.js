@@ -32,14 +32,23 @@ async function peticionConToken(ruta, opciones = {}) {
     throw new Error('No hay token guardado. Inicia sesión primero.')
   }
 
-  const respuesta = await fetch(`${API_URL}${ruta}`, {
-    ...opciones,
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'Accept': 'application/json'
-    }
-  })
+  let respuesta
+  try {
+    respuesta = await fetch(`${API_URL}${ruta}`, {
+      ...opciones,
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      }
+    })
+  } catch {
+    throw new Error(
+      navigator.onLine
+        ? 'No se pudo conectar con la API. Intenta de nuevo.'
+        : 'Sin conexión y sin datos guardados para esta consulta.'
+    )
+  }
 
   if (respuesta.status === 401) {
     localStorage.removeItem('token')
@@ -53,7 +62,7 @@ async function peticionConToken(ruta, opciones = {}) {
   const datos = await respuesta.json()
 
   if (!respuesta.ok) {
-    throw new Error(datos.error || `Error ${respuesta.status}`)
+    throw new Error(datos.error || datos.message || `Error ${respuesta.status}`)
   }
 
   return datos
@@ -78,4 +87,24 @@ export async function obtenerItems(busqueda = '', pagina = 1) {
 
 export async function obtenerItem(id) {
   return peticionConToken(`/items/${id}`)
+}
+
+export async function crearItem(datos) {
+  return peticionConToken('/items', {
+    method: 'POST',
+    body: JSON.stringify(datos)
+  })
+}
+
+export async function editarItem(id, datos) {
+  return peticionConToken(`/items/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(datos)
+  })
+}
+
+export async function eliminarItem(id) {
+  return peticionConToken(`/items/${id}`, {
+    method: 'DELETE'
+  })
 }
